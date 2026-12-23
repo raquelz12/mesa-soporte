@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth";
 import { CATEGORY_IDS } from "@/lib/classifier/schema";
 import { CATEGORY_LABELS } from "@/lib/labels";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { classifyTicket } from "@/lib/tickets/classify-ticket";
 import { createManualTicket, newTicketSchema, type NewTicket } from "@/lib/tickets/new-ticket";
 
 // Código de error de Postgres que lanza la guarda de la T08 (insufficient_privilege).
@@ -104,4 +105,40 @@ export async function correctCategoryAction(
 
   refresh();
   return { ok: true, assignee: updated.assignee?.full_name ?? null };
+}
+
+export type RetryResult = { ok: true } | { ok: false; error: string };
+
+// Vuelve a clasificar un ticket «Sin clasificar». Con la clave secreta, como la
+// importación: el historial lo registra como «Sistema». Si otro clic lo clasificó
+// antes, classifyTicket contesta «ya está clasificado» sin llamar al modelo.
+export async function retryTicketAction(ticketId: string): Promise<RetryResult> {
+  await requireAdmin();
+
+  const id = z.uuid().safeParse(ticketId);
+  if (!id.success) return { ok: false, error: "Ticket no válido." };
+
+  const result = await classifyTicket(id.data);
+  if (!result.ok) return { ok: false, error: result.error };
+
+  // La fila se vuelve a pintar con su categoría y su responsable.
+  refresh();
+  return { ok: true };
+}
+
+// Los «Sin clasificar», del más antiguo al más reciente, para «Reintentar todos».
+// Con el asunto, para que los errores digan qué ticket falló.
+export async function getUnclassifiedAction(): Promise<
+  { tickets: { id: string; subject: string }[] } | { error: string }
+> {
+  await requireAdmin();
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("tickets")
+    .select("id, subject")
+    .is("category_id", null)
+    .order("received_at");
+  if (error) return { error: `No se pudieron leer los tickets: ${error.message}` };
+  return { tickets: data };
 }

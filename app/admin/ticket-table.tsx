@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { CategoryId } from "@/lib/classifier/schema";
-import { categoryLabel, formatDate, STATUS_LABELS, type TicketStatus } from "@/lib/labels";
+import { formatDate, STATUS_LABELS, type TicketStatus } from "@/lib/labels";
 import { CategorySelect } from "./category-select";
+import { RetryButton } from "./retry-button";
 
 export type TicketRow = {
   id: string;
@@ -15,7 +16,7 @@ export type TicketRow = {
 };
 
 // Tabla de tickets. Se pinta en el servidor; solo el desplegable de categoría
-// es de cliente. Qué decir cuando no hay ninguno lo decide la página (depende de los filtros).
+// y «Reintentar» son de cliente. Qué decir cuando no hay ninguno lo decide la página (depende de los filtros).
 export function TicketTable({ tickets }: { tickets: TicketRow[] }) {
   return (
     <div className="overflow-x-auto">
@@ -46,11 +47,9 @@ export function TicketTable({ tickets }: { tickets: TicketRow[] }) {
                 </td>
                 <td className="whitespace-nowrap py-2 pr-4">{formatDate(t.received_at)}</td>
                 <td className="py-2 pr-4">
-                  {/* Un «Sin clasificar» no se corrige: se reintenta (T20). */}
+                  {/* Un «Sin clasificar» no se corrige: se reintenta. */}
                   {unclassified ? (
-                    <span className="rounded bg-amber-100 px-2 py-0.5 text-amber-900">
-                      {categoryLabel(null)}
-                    </span>
+                    <RetryButton ticketId={t.id} />
                   ) : (
                     // La clave foránea a categories garantiza que es una de las cuatro.
                     <CategorySelect ticketId={t.id} current={t.category_id as CategoryId} />

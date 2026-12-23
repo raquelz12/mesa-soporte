@@ -6,6 +6,7 @@ import { UserBar } from "../user-bar";
 import { TicketFilters } from "./filters";
 import { ImportButton } from "./import-button";
 import { NewTicketForm } from "./new-ticket-form";
+import { RetryAllButton } from "./retry-button";
 import { TicketSummary } from "./summary";
 import { TicketTable } from "./ticket-table";
 
@@ -35,6 +36,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     // Para el resumen: todos los tickets, sin filtros, solo lo que hace falta contar.
     supabase.from("tickets").select("status, category_id, assignee_id"),
   ]);
+  const summary = all ? summarize(all, owners ?? []) : null;
 
   return (
     <>
@@ -43,8 +45,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         <h1 className="mb-6 text-2xl font-semibold">Tickets</h1>
         <ImportButton />
         <NewTicketForm />
-        {all && <TicketSummary summary={summarize(all, owners ?? [])} />}
+        {summary && <TicketSummary summary={summary} />}
         <TicketFilters filters={filters} owners={owners ?? []} />
+        <RetryAllButton count={summary?.unclassified ?? 0} />
 
         {error ? (
           <p role="alert" className="text-red-700">
