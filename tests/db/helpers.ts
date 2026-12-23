@@ -26,6 +26,18 @@ export function anonClient() {
   );
 }
 
+// Cliente con la clave pública y la sesión de un usuario demo: lo que tendría
+// ese usuario en el navegador. Devuelve también su id.
+export async function userClient(email: string) {
+  const client = anonClient();
+  const { data, error } = await client.auth.signInWithPassword({
+    email,
+    password: requireEnv("DEMO_PASSWORD"),
+  });
+  if (error) throw new Error(`No se pudo iniciar sesión como ${email}: ${error.message}`);
+  return { client, userId: data.user.id };
+}
+
 // Los tests solo crean tickets con ids "TEST-…", nunca con los MAIL- reales.
 export function testTicket(emailId: string) {
   return {
