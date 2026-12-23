@@ -6,8 +6,13 @@ const LUCIA = { id: "lucia", full_name: "Lucía Ferrer" };
 const MARC = { id: "marc", full_name: "Marc Oliver" };
 const OWNERS = [IRENE, LUCIA, MARC];
 
-function ticket(status: SummaryTicket["status"], assignee: string | null, category: string | null = "x") {
-  return { status, assignee_id: assignee, category_id: category };
+function ticket(
+  status: SummaryTicket["status"],
+  assignee: string | null,
+  category: string | null = "x",
+  review: { ai_confidence: number | null; reviewed: boolean } = { ai_confidence: 0.95, reviewed: false },
+): SummaryTicket {
+  return { status, assignee_id: assignee, category_id: category, ...review };
 }
 
 const TICKETS: SummaryTicket[] = [
@@ -63,6 +68,24 @@ describe("summarize", () => {
 
     expect(s.total).toBe(0);
     expect(s.unclassified).toBe(0);
+    expect(s.toReview).toBe(0);
     expect(s.rows).toHaveLength(3);
+  });
+
+  it("«Por revisar» cuenta solo los de confianza baja sin revisar", () => {
+    const s = summarize(
+      [
+        ticket("nuevo", "irene", "x", { ai_confidence: 0.55, reviewed: false }), // por revisar
+        ticket("en_curso", "marc", "x", { ai_confidence: 0.4, reviewed: false }), // por revisar
+        ticket("nuevo", "irene", "x", { ai_confidence: 0.55, reviewed: true }), // ya revisado
+        ticket("nuevo", "marc", "x", { ai_confidence: 0.95, reviewed: false }), // confianza alta
+        ticket("nuevo", null, null, { ai_confidence: null, reviewed: false }), // sin clasificar
+      ],
+      OWNERS,
+    );
+
+    expect(s.toReview).toBe(2);
+    // Siguen contando en su responsable y su estado como cualquier otro.
+    expect(s.classified).toBe(4);
   });
 });

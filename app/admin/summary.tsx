@@ -64,6 +64,11 @@ export function TicketSummary({ summary }: { summary: Summary }) {
         >
           Sin clasificar: {summary.unclassified}
         </span>
+        <span
+          className={`ml-4 ${summary.toReview > 0 ? "rounded bg-orange-100 px-2 py-0.5 text-orange-900" : ""}`}
+        >
+          Por revisar: {summary.toReview}
+        </span>
         <span className="ml-4 text-gray-600">Total de tickets: {summary.total}</span>
       </p>
     </section>

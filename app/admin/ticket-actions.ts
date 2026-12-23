@@ -107,6 +107,31 @@ export async function correctCategoryAction(
   return { ok: true, assignee: updated.assignee?.full_name ?? null };
 }
 
+export type ReviewResult = { ok: true } | { ok: false; error: string };
+
+// «Revisado»: la categoría que propuso el modelo con confianza baja está bien.
+// Con la sesión del administrador; RLS y la guarda le dejan cambiar reviewed.
+// No genera evento: el historial solo registra categoría y estado.
+export async function markReviewedAction(ticketId: string): Promise<ReviewResult> {
+  await requireAdmin();
+
+  const id = z.uuid().safeParse(ticketId);
+  if (!id.success) return { ok: false, error: "Ticket no válido." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("tickets")
+    .update({ reviewed: true })
+    .eq("id", id.data)
+    .select("id");
+
+  if (error) return { ok: false, error: `No se pudo guardar: ${error.message}` };
+  if (data.length === 0) return { ok: false, error: "El ticket no existe." };
+
+  refresh();
+  return { ok: true };
+}
+
 export type RetryResult = { ok: true } | { ok: false; error: string };
 
 // Vuelve a clasificar un ticket «Sin clasificar». Con la clave secreta, como la

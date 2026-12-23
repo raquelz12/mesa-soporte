@@ -20,7 +20,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   let query = supabase
     .from("tickets")
     .select(
-      "id, subject, from_name, from_email, received_at, category_id, status, assignee:profiles(full_name)",
+      "id, subject, from_name, from_email, received_at, category_id, status, ai_confidence, ai_reason, reviewed, assignee:profiles(full_name)",
     )
     .order("received_at", { ascending: false });
 
@@ -34,7 +34,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     query,
     supabase.from("profiles").select("id, full_name").eq("role", "owner").order("full_name"),
     // Para el resumen: todos los tickets, sin filtros, solo lo que hace falta contar.
-    supabase.from("tickets").select("status, category_id, assignee_id"),
+    supabase.from("tickets").select("status, category_id, assignee_id, ai_confidence, reviewed"),
   ]);
   const summary = all ? summarize(all, owners ?? []) : null;
 

@@ -1,11 +1,11 @@
 import { STATUSES, type TicketStatus } from "@/lib/labels";
+import { needsReview, type ReviewTicket } from "./review";
 
 // Resumen de la lista del administrador: tabla cruzada de responsables por
-// estados, más los «Sin clasificar» aparte. Lógica pura: solo cuenta.
+// estados, más los «Sin clasificar» y los «Por revisar» aparte. Lógica pura: solo cuenta.
 
-export type SummaryTicket = {
+export type SummaryTicket = ReviewTicket & {
   status: TicketStatus;
-  category_id: string | null;
   assignee_id: string | null;
 };
 
@@ -20,6 +20,7 @@ export type Summary = {
   byStatus: StatusCounts; // totales por estado, solo clasificados
   classified: number;
   unclassified: number;
+  toReview: number; // con la marca de baja confianza
   total: number;
 };
 
@@ -34,8 +35,10 @@ export function summarize(tickets: SummaryTicket[], owners: Owner[]): Summary {
   const unassigned = { byStatus: zeros(), total: 0 };
   const byStatus = zeros();
   let unclassified = 0;
+  let toReview = 0;
 
   for (const t of tickets) {
+    if (needsReview(t)) toReview += 1;
     // Un «Sin clasificar» no cuenta en ningún estado ni tiene responsable.
     if (t.category_id === null) {
       unclassified += 1;
@@ -48,5 +51,5 @@ export function summarize(tickets: SummaryTicket[], owners: Owner[]): Summary {
   }
 
   const classified = tickets.length - unclassified;
-  return { rows, unassigned, byStatus, classified, unclassified, total: tickets.length };
+  return { rows, unassigned, byStatus, classified, unclassified, toReview, total: tickets.length };
 }

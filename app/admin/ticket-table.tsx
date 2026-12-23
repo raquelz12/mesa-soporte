@@ -1,8 +1,10 @@
 import Link from "next/link";
 import type { CategoryId } from "@/lib/classifier/schema";
 import { formatDate, STATUS_LABELS, type TicketStatus } from "@/lib/labels";
+import { needsReview } from "@/lib/tickets/review";
 import { CategorySelect } from "./category-select";
 import { RetryButton } from "./retry-button";
+import { ReviewMark } from "./review-mark";
 
 export type TicketRow = {
   id: string;
@@ -12,11 +14,15 @@ export type TicketRow = {
   received_at: string;
   category_id: string | null;
   status: TicketStatus;
+  ai_confidence: number | null;
+  ai_reason: string | null;
+  reviewed: boolean;
   assignee: { full_name: string } | null;
 };
 
-// Tabla de tickets. Se pinta en el servidor; solo el desplegable de categoría
-// y «Reintentar» son de cliente. Qué decir cuando no hay ninguno lo decide la página (depende de los filtros).
+// Tabla de tickets. Se pinta en el servidor; solo el desplegable de categoría,
+// «Reintentar» y «Revisado» son de cliente. Qué decir cuando no hay ninguno lo
+// decide la página (depende de los filtros).
 export function TicketTable({ tickets }: { tickets: TicketRow[] }) {
   return (
     <div className="overflow-x-auto">
@@ -51,8 +57,13 @@ export function TicketTable({ tickets }: { tickets: TicketRow[] }) {
                   {unclassified ? (
                     <RetryButton ticketId={t.id} />
                   ) : (
-                    // La clave foránea a categories garantiza que es una de las cuatro.
-                    <CategorySelect ticketId={t.id} current={t.category_id as CategoryId} />
+                    <>
+                      {/* La clave foránea a categories garantiza que es una de las cuatro. */}
+                      <CategorySelect ticketId={t.id} current={t.category_id as CategoryId} />
+                      {needsReview(t) && (
+                        <ReviewMark ticketId={t.id} confidence={t.ai_confidence!} reason={t.ai_reason} />
+                      )}
+                    </>
                   )}
                 </td>
                 {/* Un «Sin clasificar» tiene status = nuevo en la base de datos, pero no cuenta como Nuevo. */}
