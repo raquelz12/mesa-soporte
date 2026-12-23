@@ -1,6 +1,12 @@
 import "server-only";
 import { google } from "@ai-sdk/google";
-import { generateText, NoObjectGeneratedError, Output, type LanguageModel } from "ai";
+import {
+  generateText,
+  NoObjectGeneratedError,
+  Output,
+  RetryError,
+  type LanguageModel,
+} from "ai";
 import { buildPrompt, INSTRUCTIONS } from "./prompt";
 import { classificationSchema, type Classification } from "./schema";
 
@@ -23,9 +29,12 @@ export async function classifyEmail(
       output: Output.object({ schema: classificationSchema }),
       instructions: INSTRUCTIONS,
       prompt: buildPrompt(email),
-      // Sin reintentos automáticos: un fallo se recupera con «Reintentar».
+      // Hasta 2 reintentos (a los 2 s y a los 4 s), solo para errores que el
+      // AI SDK marca como reintentables: sobrecarga (503) o límite (429).
+      // Una respuesta que no cumple el esquema no se reintenta.
+      // Si aun así falla, el ticket queda «Sin clasificar» y se recupera con «Reintentar».
       // Sin temperature: Gemini 3.5 la ha retirado.
-      maxRetries: 0,
+      maxRetries: 2,
     });
     return { ok: true, classification: output };
   } catch (error) {
@@ -36,6 +45,10 @@ export async function classifyEmail(
 function describeError(error: unknown): string {
   if (NoObjectGeneratedError.isInstance(error)) {
     return "La respuesta del modelo no cumple el esquema";
+  }
+  // Tras agotar los reintentos, el error útil es el último.
+  if (RetryError.isInstance(error)) {
+    return `${describeError(error.lastError)} (${error.errors.length} intentos)`;
   }
   return error instanceof Error ? error.message : String(error);
 }
