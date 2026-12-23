@@ -9,18 +9,19 @@ const PERMISSION_DENIED = "42501";
 afterEach(deleteTestTickets);
 
 describe("categories", () => {
-  it("existen las cuatro categorías, con su nombre y sin responsable", async () => {
+  // El responsable lo asigna supabase/demo-users.sql; lo comprueba users.test.ts.
+  it("existen las cuatro categorías con su nombre", async () => {
     const { data, error } = await serviceClient()
       .from("categories")
-      .select("id, name, owner_id")
+      .select("id, name")
       .order("id");
 
     expect(error).toBeNull();
     expect(data).toEqual([
-      { id: "facturacion", name: "Facturación y pagos", owner_id: null },
-      { id: "incidencias", name: "Incidencias en destino", owner_id: null },
-      { id: "reservas", name: "Reservas y modificaciones", owner_id: null },
-      { id: "soporte", name: "Acceso y soporte técnico", owner_id: null },
+      { id: "facturacion", name: "Facturación y pagos" },
+      { id: "incidencias", name: "Incidencias en destino" },
+      { id: "reservas", name: "Reservas y modificaciones" },
+      { id: "soporte", name: "Acceso y soporte técnico" },
     ]);
   });
 });
