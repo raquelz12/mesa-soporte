@@ -29,6 +29,12 @@ Hay dos proyectos de Supabase: uno de desarrollo, para trabajar en local y pasar
 
    El *ref* es el identificador que aparece en la URL del panel. El CLI v3 necesita `--remote`: sin él apunta a un Supabase local.
 
+4. Tras añadir una migración, regenera los tipos de TypeScript de la base de datos (`lib/database.types.ts`):
+
+   ```bash
+   npx supabase gen types typescript --remote --schema public > lib/database.types.ts
+   ```
+
 ### 2. Usuarios de demostración
 
 1. En *Authentication → Users → Add user → Create new user*, crea los cinco usuarios con *Auto Confirm User* marcado y la misma contraseña: `admin@nomadia.example`, `lucia@nomadia.example`, `marc@nomadia.example`, `irene@nomadia.example` y `dani@nomadia.example`.

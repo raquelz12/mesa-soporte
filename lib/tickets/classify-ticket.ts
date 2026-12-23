@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LanguageModel } from "ai";
 import { classifyEmail, type ClassifyResult } from "@/lib/classifier/classify";
+import type { Database } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Clasifica un ticket guardado que aún no tiene categoría.
@@ -11,7 +12,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // La base de datos y el modelo se pueden pasar como parámetros para los tests.
 export async function classifyTicket(
   ticketId: string,
-  { db = createAdminClient(), model }: { db?: SupabaseClient; model?: LanguageModel } = {},
+  {
+    db = createAdminClient(),
+    model,
+  }: { db?: SupabaseClient<Database>; model?: LanguageModel } = {},
 ): Promise<ClassifyResult> {
   const { data: ticket, error: readError } = await db
     .from("tickets")
