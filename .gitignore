@@ -1,0 +1,25 @@
+# Dependencias
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Variables de entorno: nunca se suben. Solo .env.example
+.env*
+!.env.example
+
+# Vercel y Supabase CLI
+.vercel/
+supabase/.temp/
+supabase/.branches/
+
+# Documentos de trabajo (spec, plan, notas): no van al repositorio
+workflow/
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+*.log
