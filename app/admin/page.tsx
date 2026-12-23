@@ -1,8 +1,10 @@
 import { requireAdmin } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { filterConditions, hasFilters, parseFilters } from "@/lib/tickets/filters";
+import { summarize } from "@/lib/tickets/summary";
 import { UserBar } from "../user-bar";
 import { TicketFilters } from "./filters";
+import { TicketSummary } from "./summary";
 import { TicketTable } from "./ticket-table";
 
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
@@ -25,9 +27,11 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     else query = query.not(c.column, "is", null);
   }
 
-  const [{ data: tickets, error }, { data: owners }] = await Promise.all([
+  const [{ data: tickets, error }, { data: owners }, { data: all }] = await Promise.all([
     query,
     supabase.from("profiles").select("id, full_name").eq("role", "owner").order("full_name"),
+    // Para el resumen: todos los tickets, sin filtros, solo lo que hace falta contar.
+    supabase.from("tickets").select("status, category_id, assignee_id"),
   ]);
 
   return (
@@ -35,6 +39,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       <UserBar profile={profile} />
       <main className="px-6 py-8">
         <h1 className="mb-6 text-2xl font-semibold">Tickets</h1>
+        {all && <TicketSummary summary={summarize(all, owners ?? [])} />}
         <TicketFilters filters={filters} owners={owners ?? []} />
 
         {error ? (
