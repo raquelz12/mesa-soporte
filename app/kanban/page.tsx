@@ -1,6 +1,5 @@
 import { requireOwner } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { groupByStatus } from "@/lib/tickets/group";
 import { UserBar } from "../user-bar";
 import { Board } from "./board";
 
@@ -33,7 +32,7 @@ export default async function KanbanPage() {
             No se pudieron cargar los tickets: {error.message}
           </p>
         ) : (
-          <Board columns={groupByStatus(tickets)} />
+          <Board tickets={tickets} />
         )}
       </main>
     </>
