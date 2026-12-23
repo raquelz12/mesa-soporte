@@ -5,6 +5,7 @@ import { summarize } from "@/lib/tickets/summary";
 import { UserBar } from "../user-bar";
 import { TicketFilters } from "./filters";
 import { ImportButton } from "./import-button";
+import { NewTicketForm } from "./new-ticket-form";
 import { TicketSummary } from "./summary";
 import { TicketTable } from "./ticket-table";
 
@@ -41,6 +42,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       <main className="px-6 py-8">
         <h1 className="mb-6 text-2xl font-semibold">Tickets</h1>
         <ImportButton />
+        <NewTicketForm />
         {all && <TicketSummary summary={summarize(all, owners ?? [])} />}
         <TicketFilters filters={filters} owners={owners ?? []} />
 
