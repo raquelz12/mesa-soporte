@@ -3,8 +3,13 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
+import { CATEGORY_IDS } from "@/lib/classifier/schema";
 import { CATEGORY_LABELS } from "@/lib/labels";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createManualTicket, newTicketSchema, type NewTicket } from "@/lib/tickets/new-ticket";
+
+// Código de error de Postgres que lanza la guarda de la T08 (insufficient_privilege).
+const PERMISSION_DENIED = "42501";
 
 export type NewTicketField = keyof NewTicket;
 
@@ -58,4 +63,45 @@ export async function createTicketAction(
     tone: "ok",
     message: `Ticket creado${assignee} (${CATEGORY_LABELS[result.category]}).`,
   };
+}
+
+const correctionSchema = z.object({
+  ticketId: z.uuid(),
+  category: z.enum(CATEGORY_IDS),
+});
+
+export type CorrectionResult = { ok: true; assignee: string | null } | { ok: false; error: string };
+
+// Corrección de categoría. Se escribe con la sesión del administrador, no con la
+// clave secreta: RLS y la guarda deciden qué puede cambiar, y el historial guarda
+// su nombre. Los triggers cambian el responsable, devuelven el ticket a Nuevo
+// (salvo si está resuelto) y lo marcan como revisado.
+export async function correctCategoryAction(
+  ticketId: string,
+  category: string,
+): Promise<CorrectionResult> {
+  await requireAdmin();
+
+  const parsed = correctionSchema.safeParse({ ticketId, category });
+  if (!parsed.success) return { ok: false, error: "Ticket o categoría no válidos." };
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("tickets")
+    .update({ category_id: parsed.data.category })
+    .eq("id", parsed.data.ticketId)
+    .select("assignee:profiles(full_name)");
+
+  if (error) {
+    // La guarda no deja poner categoría a un ticket «Sin clasificar»: ese se reintenta.
+    if (error.code === PERMISSION_DENIED) {
+      return { ok: false, error: "Solo se puede corregir un ticket ya clasificado." };
+    }
+    return { ok: false, error: `No se pudo guardar: ${error.message}` };
+  }
+  const [updated] = data;
+  if (!updated) return { ok: false, error: "El ticket no existe." };
+
+  refresh();
+  return { ok: true, assignee: updated.assignee?.full_name ?? null };
 }

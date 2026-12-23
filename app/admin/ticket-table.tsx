@@ -1,5 +1,7 @@
 import Link from "next/link";
+import type { CategoryId } from "@/lib/classifier/schema";
 import { categoryLabel, formatDate, STATUS_LABELS, type TicketStatus } from "@/lib/labels";
+import { CategorySelect } from "./category-select";
 
 export type TicketRow = {
   id: string;
@@ -12,8 +14,8 @@ export type TicketRow = {
   assignee: { full_name: string } | null;
 };
 
-// Tabla de tickets. Se pinta en el servidor, sin JavaScript en el navegador.
-// Qué decir cuando no hay ninguno lo decide la página (depende de los filtros).
+// Tabla de tickets. Se pinta en el servidor; solo el desplegable de categoría
+// es de cliente. Qué decir cuando no hay ninguno lo decide la página (depende de los filtros).
 export function TicketTable({ tickets }: { tickets: TicketRow[] }) {
   return (
     <div className="overflow-x-auto">
@@ -44,12 +46,14 @@ export function TicketTable({ tickets }: { tickets: TicketRow[] }) {
                 </td>
                 <td className="whitespace-nowrap py-2 pr-4">{formatDate(t.received_at)}</td>
                 <td className="py-2 pr-4">
+                  {/* Un «Sin clasificar» no se corrige: se reintenta (T20). */}
                   {unclassified ? (
                     <span className="rounded bg-amber-100 px-2 py-0.5 text-amber-900">
                       {categoryLabel(null)}
                     </span>
                   ) : (
-                    categoryLabel(t.category_id)
+                    // La clave foránea a categories garantiza que es una de las cuatro.
+                    <CategorySelect ticketId={t.id} current={t.category_id as CategoryId} />
                   )}
                 </td>
                 {/* Un «Sin clasificar» tiene status = nuevo en la base de datos, pero no cuenta como Nuevo. */}
