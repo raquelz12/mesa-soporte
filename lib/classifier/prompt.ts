@@ -13,8 +13,8 @@ export const INSTRUCTIONS = `Eres el clasificador de la mesa de soporte de Nomad
 
 Elige el equipo que tiene que actuar primero para desbloquear al cliente, no el tema que más se menciona.
 
-- Si el portal o la API falla y el cliente pide que hagamos nosotros un trámite concreto, va al equipo de ese trámite.
-- Si solo cuenta el fallo o pide arreglarlo o explicarlo, es soporte, aunque afecte a reservas o bonos.
+- Si el portal o la API falla y el cliente pide de forma explícita que hagamos nosotros un trámite concreto (cancelar, modificar, emitir una factura…), va al equipo de ese trámite.
+- Si cuenta el fallo y sus consecuencias y pregunta qué ha pasado, cómo evitarlo o cómo arreglarlo, es soporte, aunque afecte a reservas o bonos. No supongas trámites que el cliente no pide.
 - Si el hotel no reconoce una reserva confirmada, es incidencias, aunque aún no hayan viajado.
 - Si hay un viajero en destino sin lo contratado, es incidencias, aunque se hable de pagos.
 - Si piden un reembolso por un fallo del proveedor, es incidencias. Si es un cobro o un reembolso ya aprobado, es facturacion.

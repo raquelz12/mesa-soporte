@@ -12,7 +12,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:db": "vitest run --config vitest.db.config.mts"
+    "test:db": "vitest run --config vitest.db.config.mts",
+    "eval": "vitest run --config vitest.eval.config.mts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.149",
