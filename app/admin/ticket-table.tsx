@@ -12,12 +12,9 @@ export type TicketRow = {
   assignee: { full_name: string } | null;
 };
 
-// Tabla de todos los tickets. Se pinta en el servidor, sin JavaScript en el navegador.
+// Tabla de tickets. Se pinta en el servidor, sin JavaScript en el navegador.
+// Qué decir cuando no hay ninguno lo decide la página (depende de los filtros).
 export function TicketTable({ tickets }: { tickets: TicketRow[] }) {
-  if (tickets.length === 0) {
-    return <p className="text-gray-600">Todavía no hay tickets.</p>;
-  }
-
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
