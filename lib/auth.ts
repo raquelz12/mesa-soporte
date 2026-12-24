@@ -39,3 +39,11 @@ export async function requireOwner(): Promise<Profile> {
   if (profile?.role !== "owner") redirect(homeForRole(profile?.role));
   return profile;
 }
+
+// Cualquiera de los dos roles (el detalle del ticket). Sin sesión o sin perfil,
+// al login. Qué tickets puede ver cada uno lo decide RLS.
+export async function requireProfile(): Promise<Profile> {
+  const profile = await getProfile();
+  if (!profile) redirect(homeForRole(null));
+  return profile;
+}
