@@ -12,7 +12,7 @@ export default async function KanbanPage() {
   const [{ data: tickets, error }, { data: categories }] = await Promise.all([
     supabase
       .from("tickets")
-      .select("id, subject, from_name, from_email, received_at, status")
+      .select("id, subject, from_name, from_email, received_at, status, board_position")
       .eq("assignee_id", profile.id),
     // Su categoría, de la misma tabla que decide la asignación.
     supabase.from("categories").select("name").eq("owner_id", profile.id),

@@ -1,4 +1,4 @@
-export type Json =
+﻿export type Json =
   | string
   | number
   | boolean
@@ -118,6 +118,7 @@ export type Database = {
           ai_confidence: number | null
           ai_reason: string | null
           assignee_id: string | null
+          board_position: number | null
           body: string
           category_id: string | null
           classified_at: string | null
@@ -138,6 +139,7 @@ export type Database = {
           ai_confidence?: number | null
           ai_reason?: string | null
           assignee_id?: string | null
+          board_position?: number | null
           body: string
           category_id?: string | null
           classified_at?: string | null
@@ -157,6 +159,7 @@ export type Database = {
           ai_confidence?: number | null
           ai_reason?: string | null
           assignee_id?: string | null
+          board_position?: number | null
           body?: string
           category_id?: string | null
           classified_at?: string | null
@@ -201,6 +204,13 @@ export type Database = {
     }
     Functions: {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      reorder_tickets: {
+        Args: {
+          p_ids: string[]
+          p_status: Database["public"]["Enums"]["ticket_status"]
+        }
+        Returns: number
+      }
     }
     Enums: {
       app_role: "admin" | "owner"

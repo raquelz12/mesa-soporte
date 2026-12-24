@@ -7,7 +7,9 @@ import type { Profile } from "@/lib/auth";
 
 let profile: Profile | null = null;
 let updateResult: { data: unknown[] | null; error: { code: string; message: string } | null };
+let rpcResult: { data: unknown; error: { code: string; message: string } | null };
 const update = vi.fn();
+const rpc = vi.fn();
 const refresh = vi.fn();
 
 vi.mock("@/lib/auth", () => ({
@@ -25,19 +27,26 @@ vi.mock("@/lib/supabase/server", () => ({
         return { eq: () => ({ select: async () => updateResult }) };
       },
     }),
+    rpc: async (name: string, args: unknown) => {
+      rpc(name, args);
+      return rpcResult;
+    },
   }),
 }));
 
 vi.mock("next/cache", () => ({ refresh }));
 
-const { moveTicketAction } = await import("@/app/kanban/actions");
+const { moveTicketAction, reorderColumnAction } = await import("@/app/kanban/actions");
 
 const TICKET_ID = "8a4f2c1e-3b6d-4e7f-9a0b-1c2d3e4f5a6b";
+const OTHER_ID = "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d";
 
 beforeEach(() => {
   profile = { id: "irene-id", full_name: "Irene Salas", role: "owner" };
   updateResult = { data: [{ id: TICKET_ID }], error: null };
+  rpcResult = { data: 2, error: null };
   update.mockClear();
+  rpc.mockClear();
   refresh.mockClear();
 });
 
@@ -92,5 +101,53 @@ describe("moveTicketAction", () => {
 
     expect(result).toEqual({ ok: false, error: "No se pudo guardar: permission denied" });
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("reorderColumnAction", () => {
+  it("guarda el orden con reorder_tickets y refresca el tablero", async () => {
+    const result = await reorderColumnAction("en_curso", [OTHER_ID, TICKET_ID]);
+
+    expect(result).toEqual({ ok: true });
+    expect(rpc).toHaveBeenCalledWith("reorder_tickets", { p_status: "en_curso", p_ids: [OTHER_ID, TICKET_ID] });
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["un estado inventado", "cerrado", [TICKET_ID]],
+    ["un id que no es un uuid", "en_curso", [TICKET_ID, "MAIL-001"]],
+    ["una lista enorme", "en_curso", Array.from({ length: 201 }, () => TICKET_ID)],
+  ])("rechaza %s sin tocar la base de datos", async (_case, status, ids) => {
+    const result = await reorderColumnAction(status, ids);
+
+    expect(result).toEqual({ ok: false, error: "Columna u orden no válidos." });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("el administrador no reordena: no llega a la base de datos", async () => {
+    profile = { id: "admin-id", full_name: "Administración Nomadia", role: "admin" };
+
+    await expect(reorderColumnAction("nuevo", [TICKET_ID])).rejects.toThrow("REDIRECT /admin");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it.each(["40001", "22023"])("si la columna ya no es la que ve (%s), pide reintentar y no refresca", async (code) => {
+    rpcResult = { data: null, error: { code, message: "La columna ha cambiado" } };
+
+    const result = await reorderColumnAction("nuevo", [TICKET_ID]);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "El tablero había cambiado: se ha recargado. Vuelve a intentarlo.",
+    });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("otro error de la base de datos se devuelve tal cual", async () => {
+    rpcResult = { data: null, error: { code: "42501", message: "permission denied" } };
+
+    const result = await reorderColumnAction("nuevo", [TICKET_ID]);
+
+    expect(result).toEqual({ ok: false, error: "No se pudo guardar el orden: permission denied" });
   });
 });
