@@ -41,13 +41,13 @@ export function OwnerSelect({
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label={`Responsable de ${categoryName}`}
           value={selected}
           disabled={pending}
           onChange={(e) => setSelected(e.target.value)}
-          className="rounded border border-gray-300 px-1 py-0.5"
+          className="field py-1.5"
         >
           {current === null && <option value="">Sin responsable</option>}
           {owners.map((o) => (
@@ -62,7 +62,7 @@ export function OwnerSelect({
               type="button"
               onClick={save}
               disabled={pending}
-              className="rounded bg-gray-900 px-2 py-0.5 text-white disabled:opacity-50"
+              className="btn-primary rounded-lg px-3 py-1.5"
             >
               {pending ? "Guardando…" : "Guardar"}
             </button>
@@ -70,7 +70,7 @@ export function OwnerSelect({
               <button
                 type="button"
                 onClick={() => setSelected(current ?? "")}
-                className="text-gray-600 hover:underline"
+                className="btn-text"
               >
                 Cancelar
               </button>
@@ -79,14 +79,14 @@ export function OwnerSelect({
         )}
       </div>
       {changed && openTickets > 0 && (
-        <span className="text-gray-600">
+        <span className="text-muted">
           {openTickets === 1
             ? `Al guardar, 1 ticket abierto pasará a ${newOwner}.`
             : `Al guardar, ${openTickets} tickets abiertos pasarán a ${newOwner}.`}
         </span>
       )}
       {error && (
-        <span role="alert" className="text-red-700">
+        <span role="alert" className="text-danger">
           {error}
         </span>
       )}

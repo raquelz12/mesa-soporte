@@ -4,12 +4,13 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { filterConditions, hasFilters, parseFilters } from "@/lib/tickets/filters";
 import { summarize } from "@/lib/tickets/summary";
 import { LiveRefresh } from "../live-refresh";
-import { UserBar } from "../user-bar";
+import { AppShell } from "../ui/shell";
+import { CategoryTiles } from "./category-tiles";
 import { TicketFilters } from "./filters";
 import { ImportButton } from "./import-button";
 import { NewTicketForm } from "./new-ticket-form";
 import { RetryAllButton } from "./retry-button";
-import { TicketSummary } from "./summary";
+import { AttentionCard, TicketSummary } from "./summary";
 import { TicketTable } from "./ticket-table";
 
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
@@ -41,42 +42,64 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const summary = all ? summarize(all, owners ?? []) : null;
 
   return (
-    <>
-      <UserBar profile={profile} />
+    <AppShell role={profile.role} name={profile.full_name}>
       <LiveRefresh channel="tickets:admin" />
-      <main className="px-6 py-8">
-        <div className="mb-6 flex items-baseline gap-6">
-          <h1 className="text-2xl font-semibold">Tickets</h1>
-          <Link href="/admin/aciertos" className="text-sm underline">
-            Aciertos del modelo
-          </Link>
-          <Link href="/admin/responsables" className="text-sm underline">
-            Responsables
-          </Link>
+      <main id="contenido" tabIndex={-1} className="page flex flex-col gap-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="page-title">Tickets</h1>
+            <p className="mt-1 text-muted">Todo lo que ha llegado al buzón de soporte y quién lo lleva.</p>
+          </div>
+          <div className="flex flex-wrap items-start gap-3">
+            <ImportButton />
+            <NewTicketForm />
+          </div>
         </div>
-        <ImportButton />
-        <NewTicketForm />
-        {summary && <TicketSummary summary={summary} />}
-        <TicketFilters filters={filters} owners={owners ?? []} />
-        <RetryAllButton count={summary?.unclassified ?? 0} />
 
-        {error ? (
-          <p role="alert" className="text-red-700">
-            No se pudieron cargar los tickets: {error.message}
-          </p>
-        ) : tickets.length === 0 ? (
-          <p className="text-gray-600">
-            {hasFilters(filters) ? "Ningún ticket con estos filtros." : "Todavía no hay tickets."}
-          </p>
-        ) : (
+        {all && summary && (
           <>
-            <p className="mb-3 text-sm text-gray-600">
-              {tickets.length} {tickets.length === 1 ? "ticket" : "tickets"}
-            </p>
-            <TicketTable tickets={tickets} />
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_17rem]">
+              <CategoryTiles tickets={all} selected={filters.category} />
+              <AttentionCard summary={summary} />
+            </div>
+            <TicketSummary summary={summary} />
           </>
         )}
+
+        <section aria-labelledby="lista" className="card">
+          <div className="border-b border-line p-5">
+            <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+              <h2 id="lista" className="flex items-center gap-2 text-lg font-bold">
+                Lista
+                {tickets && <span className="pill bg-surface text-muted tabular-nums">{tickets.length}</span>}
+              </h2>
+              <RetryAllButton count={summary?.unclassified ?? 0} />
+            </div>
+            <TicketFilters filters={filters} owners={owners ?? []} />
+          </div>
+
+          {error ? (
+            <p role="alert" className="alert m-5">
+              No se pudieron cargar los tickets: {error.message}
+            </p>
+          ) : tickets.length === 0 ? (
+            <div className="px-5 py-12 text-center">
+              {hasFilters(filters) ? (
+                <>
+                  <p className="mb-4">Ningún ticket con estos filtros.</p>
+                  <Link href="/admin" className="btn">
+                    Quitar filtros
+                  </Link>
+                </>
+              ) : (
+                <p>Todavía no hay tickets. Importa los correos o crea uno nuevo, aquí arriba.</p>
+              )}
+            </div>
+          ) : (
+            <TicketTable tickets={tickets} />
+          )}
+        </section>
       </main>
-    </>
+    </AppShell>
   );
 }

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { CATEGORY_IDS, type CategoryId } from "@/lib/classifier/schema";
 import { CATEGORY_LABELS } from "@/lib/labels";
+import { categoryTint } from "../ui/category";
 import { correctCategoryAction } from "./ticket-actions";
 
 // Desplegable de categoría de un ticket clasificado. No guarda al cambiarlo:
@@ -28,13 +29,13 @@ export function CategorySelect({ ticketId, current }: { ticketId: string; curren
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label="Categoría"
           value={selected}
           disabled={pending}
           onChange={(e) => setSelected(e.target.value as CategoryId)}
-          className="rounded border border-gray-300 px-1 py-0.5"
+          className={`pill appearance-none bg-(image:--chevron) bg-[length:0.75rem] bg-[position:right_0.6rem_center] bg-no-repeat pr-7 transition-shadow hover:ring-1 hover:ring-current disabled:opacity-60 ${categoryTint(selected)}`}
         >
           {CATEGORY_IDS.map((c) => (
             <option key={c} value={c}>
@@ -48,12 +49,12 @@ export function CategorySelect({ ticketId, current }: { ticketId: string; curren
               type="button"
               onClick={save}
               disabled={pending}
-              className="rounded bg-gray-900 px-2 py-0.5 text-white disabled:opacity-50"
+              className="btn-primary rounded-lg px-3 py-1"
             >
               {pending ? "Guardando…" : "Guardar"}
             </button>
             {!pending && (
-              <button type="button" onClick={() => setSelected(current)} className="text-gray-600 hover:underline">
+              <button type="button" onClick={() => setSelected(current)} className="btn-text">
                 Cancelar
               </button>
             )}
@@ -61,7 +62,7 @@ export function CategorySelect({ ticketId, current }: { ticketId: string; curren
         )}
       </div>
       {error && (
-        <span role="alert" className="text-red-700">
+        <span role="alert" className="text-danger">
           {error}
         </span>
       )}

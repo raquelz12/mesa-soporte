@@ -8,9 +8,9 @@ import {
   measureAccuracy,
   type Accuracy,
 } from "@/lib/tickets/accuracy";
-import { UserBar } from "../../user-bar";
-
-const cell = "py-1 px-3 text-right tabular-nums";
+import { categoryFill, CategoryTag, categoryTint } from "../../ui/category";
+import { ProgressBar } from "../../ui/progress-bar";
+import { AppShell } from "../../ui/shell";
 
 // Aciertos del modelo: qué propuestas ha corregido el administrador.
 export default async function AccuracyPage() {
@@ -27,66 +27,51 @@ export default async function AccuracyPage() {
   const corrected = (tickets ?? []).filter(isCorrected);
 
   return (
-    <>
-      <UserBar profile={profile} />
-      <main className="px-6 py-8">
-        <Link href="/admin" className="text-sm text-gray-600 hover:underline">
-          ← Volver a la lista
-        </Link>
-        <h1 className="mt-4 mb-2 text-2xl font-semibold">Aciertos del modelo</h1>
+    <AppShell role={profile.role} name={profile.full_name}>
+      <main id="contenido" tabIndex={-1} className="page">
+        <h1 className="page-title mb-2">Aciertos del modelo</h1>
 
         {error ? (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="alert">
             No se pudieron cargar los tickets: {error.message}
           </p>
         ) : (
           <>
-            <p className="mb-6 max-w-2xl text-sm text-gray-600">
+            <p className="mb-6 max-w-2xl text-muted">
               Compara la categoría que propuso el modelo con la actual. «Sin corregir» no significa
               que alguien la haya comprobado, solo que nadie la ha cambiado. Los «Sin clasificar» no
               cuentan.
             </p>
 
-            <section className="mb-8 overflow-x-auto">
-              <table className="text-sm">
-                <thead className="border-b border-gray-300 text-gray-600">
-                  <tr>
-                    <th className="py-1 pr-3 text-left font-medium">Categoría propuesta</th>
-                    <th className="px-3 py-1 text-right font-medium">Clasificados</th>
-                    <th className="px-3 py-1 text-right font-medium">Corregidos</th>
-                    <th className="px-3 py-1 text-right font-medium">Sin corregir</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.byCategory.map((c) => (
-                    <tr key={c.categoryId} className="border-b border-gray-100">
-                      <td className="py-1 pr-3">{categoryLabel(c.categoryId)}</td>
-                      <AccuracyCells accuracy={c} />
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot className="font-semibold">
-                  <tr>
-                    <td className="py-1 pr-3">Total</td>
-                    <AccuracyCells accuracy={report} />
-                  </tr>
-                </tfoot>
-              </table>
-            </section>
+            <ul className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+              <AccuracyTile label="Total" accuracy={report} className="bg-ink text-white" track="bg-white/20" fill="bg-white" />
+              {report.byCategory.map((c) => (
+                <AccuracyTile
+                  key={c.categoryId}
+                  label={categoryLabel(c.categoryId)}
+                  accuracy={c}
+                  className={categoryTint(c.categoryId)}
+                  numberClass="text-ink"
+                  track="bg-white/80"
+                  fill={categoryFill(c.categoryId)}
+                />
+              ))}
+            </ul>
 
             <section>
-              <h2 className="mb-2 text-lg font-semibold">Corregidos</h2>
+              <h2 className="mb-3 text-lg font-bold">Corregidos</h2>
               {corrected.length === 0 ? (
-                <p className="text-sm text-gray-600">Ningún ticket corregido.</p>
+                <p className="text-sm text-muted">Ningún ticket corregido.</p>
               ) : (
                 <ul className="flex flex-col gap-3 text-sm">
                   {corrected.map((t) => (
-                    <li key={t.id}>
-                      <Link href={`/tickets/${t.id}`} className="font-medium hover:underline">
+                    <li key={t.id} className="card p-4">
+                      <Link href={`/tickets/${t.id}`} className="rounded text-base font-semibold underline-offset-4 hover:underline">
                         {t.subject}
                       </Link>
-                      <div className="text-gray-600">
-                        {categoryLabel(t.ai_category_id)} → {categoryLabel(t.category_id)}
+                      <div className="mt-3 flex flex-wrap items-center gap-2 text-muted">
+                        Propuesta <CategoryTag id={t.ai_category_id} />
+                        Actual <CategoryTag id={t.category_id} />
                       </div>
                     </li>
                   ))}
@@ -96,16 +81,37 @@ export default async function AccuracyPage() {
           </>
         )}
       </main>
-    </>
+    </AppShell>
   );
 }
 
-function AccuracyCells({ accuracy }: { accuracy: Accuracy }) {
+// Porcentaje sin corregir de una categoría propuesta, con las cifras de las que sale.
+function AccuracyTile({
+  label,
+  accuracy,
+  className,
+  numberClass = "",
+  track,
+  fill,
+}: {
+  label: string;
+  accuracy: Accuracy;
+  className: string;
+  numberClass?: string;
+  track: string;
+  fill: string;
+}) {
   return (
-    <>
-      <td className={cell}>{accuracy.total}</td>
-      <td className={cell}>{accuracy.corrected}</td>
-      <td className={cell}>{formatPercent(accuracy.percent)}</td>
-    </>
+    <li className={`flex min-h-44 flex-col rounded-2xl p-5 ${className}`}>
+      <span className="text-sm leading-snug font-semibold">{label}</span>
+      <span className={`mt-auto pt-4 text-4xl font-bold tracking-tight ${numberClass}`}>
+        {formatPercent(accuracy.percent)}
+      </span>
+      <span className="mb-2 text-xs font-medium">sin corregir</span>
+      <ProgressBar value={accuracy.total - accuracy.corrected} max={accuracy.total} track={track} fill={fill} />
+      <span className="mt-2 text-xs font-medium">
+        Clasificados: {accuracy.total}. Corregidos: {accuracy.corrected}.
+      </span>
+    </li>
   );
 }

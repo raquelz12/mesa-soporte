@@ -8,7 +8,7 @@ export function LoginForm() {
 
   return (
     <form action={action} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
         Correo
         <input
           name="email"
@@ -16,22 +16,22 @@ export function LoginForm() {
           autoComplete="email"
           required
           defaultValue={state?.email}
-          className="rounded border border-gray-300 px-3 py-2 font-normal"
+          className="field py-2.5 font-normal"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
+      <label className="flex flex-col gap-1.5 text-sm font-semibold">
         Contraseña
         <input
           name="password"
           type="password"
           autoComplete="current-password"
           required
-          className="rounded border border-gray-300 px-3 py-2 font-normal"
+          className="field py-2.5 font-normal"
         />
       </label>
 
       {state?.error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="alert">
           {state.error}
         </p>
       )}
@@ -39,7 +39,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
+        className="btn-primary mt-2 py-3"
       >
         {pending ? "Entrando…" : "Entrar"}
       </button>

@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { UserBar } from "../../user-bar";
+import { CategoryTag } from "../../ui/category";
+import { AppShell } from "../../ui/shell";
 import { OwnerSelect } from "./owner-select";
 
 // Quién lleva cada categoría. La relación vive en categories.owner_id.
@@ -22,55 +22,47 @@ export default async function OwnersPage() {
   const error = categories.error ?? owners.error ?? open.error;
 
   return (
-    <>
-      <UserBar profile={profile} />
-      <main className="px-6 py-8">
-        <Link href="/admin" className="text-sm text-gray-600 hover:underline">
-          ← Volver a la lista
-        </Link>
-        <h1 className="mt-4 mb-2 text-2xl font-semibold">Responsables</h1>
-        <p className="mb-6 max-w-2xl text-sm text-gray-600">
+    <AppShell role={profile.role} name={profile.full_name}>
+      <main id="contenido" tabIndex={-1} className="page">
+        <h1 className="page-title mb-2">Responsables</h1>
+        <p className="mb-6 max-w-2xl text-muted">
           Al cambiar el responsable de una categoría, sus tickets abiertos pasan a la nueva persona
           con el mismo estado. Los resueltos se quedan con quien los tenía.
         </p>
 
         {error ? (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="alert">
             No se pudieron cargar los responsables: {error.message}
           </p>
         ) : (
-          <table className="text-left text-sm">
-            <thead className="border-b border-gray-300 text-gray-600">
-              <tr>
-                <th className="py-2 pr-6 font-medium">Categoría</th>
-                <th className="py-2 pr-6 text-right font-medium">Tickets abiertos</th>
-                <th className="py-2 font-medium">Responsable</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(categories.data ?? []).map((c) => {
-                const openTickets = (open.data ?? []).filter((t) => t.category_id === c.id).length;
-                return (
-                  <tr key={c.id} className="border-b border-gray-100 align-top">
-                    <td className="py-2 pr-6">{c.name}</td>
-                    <td className="py-2 pr-6 text-right tabular-nums">{openTickets}</td>
-                    <td className="py-2">
-                      <OwnerSelect
-                        key={c.owner_id}
-                        categoryId={c.id}
-                        categoryName={c.name}
-                        current={c.owner_id}
-                        owners={owners.data ?? []}
-                        openTickets={openTickets}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <ul className="grid max-w-5xl gap-3 md:grid-cols-2">
+            {(categories.data ?? []).map((c) => {
+              const openTickets = (open.data ?? []).filter((t) => t.category_id === c.id).length;
+              return (
+                <li key={c.id} className="card flex flex-col items-start gap-5 p-5">
+                  <div className="flex w-full items-start justify-between gap-4">
+                    <CategoryTag id={c.id} />
+                    <span className="text-right text-xs font-medium text-muted">
+                      <span className="block text-3xl leading-none font-bold tracking-tight text-ink">
+                        {openTickets}
+                      </span>
+                      {openTickets === 1 ? "ticket abierto" : "tickets abiertos"}
+                    </span>
+                  </div>
+                  <OwnerSelect
+                    key={c.owner_id}
+                    categoryId={c.id}
+                    categoryName={c.name}
+                    current={c.owner_id}
+                    owners={owners.data ?? []}
+                    openTickets={openTickets}
+                  />
+                </li>
+              );
+            })}
+          </ul>
         )}
       </main>
-    </>
+    </AppShell>
   );
 }

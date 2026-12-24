@@ -14,25 +14,25 @@ export async function TicketHistory({ ticketId }: { ticketId: string }) {
     .order("id");
 
   return (
-    <section aria-labelledby="historial" className="mt-8">
-      <h2 id="historial" className="mb-3 text-lg font-semibold">
+    <section aria-labelledby="historial" className="card p-5">
+      <h2 id="historial" className="mb-4 text-lg font-bold">
         Historial
       </h2>
       {error ? (
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="alert">
           No se pudo cargar el historial: {error.message}
         </p>
       ) : events.length === 0 ? (
-        <p className="text-gray-600">Sin cambios.</p>
+        <p className="text-sm text-muted">Sin cambios.</p>
       ) : (
-        <ol className="flex flex-col gap-3 text-sm">
+        <ol className="text-sm">
           {events.map((e) => {
             const { actor, text } = describeEvent(e);
             return (
-              <li key={e.id} className="border-l-2 border-gray-200 pl-3">
-                <div>{text}</div>
-                <div className="text-gray-500">
-                  {formatDate(e.created_at)} · {actor}
+              <li key={e.id} className="relative border-l-2 border-line pb-5 pl-5 last:border-transparent last:pb-0 before:absolute before:top-1 before:-left-[7px] before:size-3 before:rounded-full before:border-2 before:border-primary before:bg-white">
+                <div className="font-medium">{text}</div>
+                <div className="mt-0.5 text-xs text-muted">
+                  {actor}, {formatDate(e.created_at)}
                 </div>
               </li>
             );

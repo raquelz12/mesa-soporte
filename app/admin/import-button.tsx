@@ -22,13 +22,11 @@ export function ImportButton() {
   }
 
   return (
-    <section className="mb-6">
-      <BatchControls
-        batch={batch}
-        label="Importar correos"
-        onStart={() => batch.start(getPlan)}
-        failureHint="Vuelve a pulsar «Importar correos» para reintentarlo."
-      />
-    </section>
+    <BatchControls
+      batch={batch}
+      label="Importar correos"
+      onStart={() => batch.start(getPlan)}
+      failureHint="Vuelve a pulsar «Importar correos» para reintentarlo."
+    />
   );
 }

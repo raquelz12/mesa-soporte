@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useState, useTransition, type DragEvent as ReactDragEvent } from "react";
 import { formatDate, STATUS_LABELS, STATUSES, type TicketStatus } from "@/lib/labels";
 import { groupByStatus, moveWithinColumn, placeInColumn } from "@/lib/tickets/group";
+import { Avatar } from "../ui/avatar";
+import { CategoryTag } from "../ui/category";
+import { StatusIcon } from "../ui/status-icon";
 import { moveTicketAction, reorderColumnAction, type MoveResult } from "./actions";
 
 export type Card = {
@@ -14,6 +17,7 @@ export type Card = {
   from_email: string;
   received_at: string;
   status: TicketStatus;
+  category_id: string | null;
   board_position: number | null;
 };
 
@@ -162,12 +166,18 @@ export function Board({ tickets }: { tickets: Card[] }) {
   return (
     <>
       {error && (
-        <p role="alert" className="mb-4 text-red-700">
+        <p role="alert" className="alert mb-4">
           {error}
         </p>
       )}
 
-      <div className="grid gap-4 md:grid-cols-4">
+      {tickets.length === 0 && (
+        <p className="mb-4 text-muted">
+          No tienes tickets asignados. Cuando te llegue uno, aparecerá aquí sin recargar.
+        </p>
+      )}
+
+      <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {columns.map((column) => {
           const target = dropTarget?.status === column.status ? dropTarget.index : null;
           return (
@@ -188,15 +198,16 @@ export function Board({ tickets }: { tickets: Card[] }) {
                 setDropTarget(null);
                 drop(e.dataTransfer.getData("text/plain"), column.status, dropIndex(e));
               }}
-              className={`rounded border-2 bg-gray-100 p-3 ${target !== null ? "border-gray-500" : "border-transparent"}`}
+              className={`min-h-40 rounded-2xl border-2 bg-surface p-2.5 transition-colors ${target !== null ? "border-primary" : "border-transparent"}`}
             >
-              <h2 id={`col-${column.status}`} className="mb-3 flex items-center justify-between text-sm font-semibold">
+              <h2 id={`col-${column.status}`} className="flex items-center gap-2 px-1.5 pt-1.5 pb-3 text-sm font-bold">
+                <StatusIcon status={column.status} />
                 {column.label}
-                <span className="rounded bg-white px-2 py-0.5 text-gray-600 tabular-nums">{column.tickets.length}</span>
+                <span className="pill ml-auto bg-white text-muted tabular-nums">{column.tickets.length}</span>
               </h2>
 
               {column.tickets.length === 0 ? (
-                <p className="text-sm text-gray-500">Sin tickets</p>
+                <p className="rounded-xl border border-dashed border-edge/50 px-3 py-8 text-center text-sm text-muted">Sin tickets</p>
               ) : (
                 <ul className="flex flex-col gap-2">
                   {column.tickets.map((t, i) => {
@@ -204,10 +215,10 @@ export function Board({ tickets }: { tickets: Card[] }) {
                     // Línea de dónde caerá: una sombra, que no mueve las demás tarjetas.
                     const line =
                       target === i
-                        ? "shadow-[0_-5px_0_0_rgb(107,114,128)]"
+                        ? "shadow-[0_-5px_0_0_var(--color-primary)]"
                         : last && target === column.tickets.length
-                          ? "shadow-[0_5px_0_0_rgb(107,114,128)]"
-                          : "shadow-sm";
+                          ? "shadow-[0_5px_0_0_var(--color-primary)]"
+                          : "shadow-card hover:shadow-lift";
                     return (
                       <li
                         key={t.id}
@@ -218,45 +229,32 @@ export function Board({ tickets }: { tickets: Card[] }) {
                           e.dataTransfer.effectAllowed = "move";
                         }}
                         onDragEnd={() => setDropTarget(null)}
-                        className={`cursor-grab rounded border border-gray-200 bg-white p-3 text-sm active:cursor-grabbing ${line}`}
+                        className={`cursor-grab rounded-xl bg-white p-4 text-sm transition-shadow active:cursor-grabbing ${line}`}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <Link href={`/tickets/${t.id}`} className="font-medium hover:underline">
-                            {t.subject}
-                          </Link>
-                          <div className="flex shrink-0 gap-1">
-                            <button
-                              type="button"
-                              onClick={() => nudge(t.id, column.status, -1)}
-                              disabled={i === 0}
-                              aria-label={`Subir «${t.subject}»`}
-                              title="Subir"
-                              className="rounded border border-gray-300 px-1.5 leading-5 text-gray-700 disabled:opacity-30"
-                            >
-                              ▲
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => nudge(t.id, column.status, 1)}
-                              disabled={last}
-                              aria-label={`Bajar «${t.subject}»`}
-                              title="Bajar"
-                              className="rounded border border-gray-300 px-1.5 leading-5 text-gray-700 disabled:opacity-30"
-                            >
-                              ▼
-                            </button>
+                        <CategoryTag id={t.category_id} />
+                        <Link
+                          href={`/tickets/${t.id}`}
+                          className="mt-3 block rounded text-base leading-snug font-semibold wrap-anywhere underline-offset-4 hover:underline"
+                        >
+                          {t.subject}
+                        </Link>
+                        <div className="mt-3 flex items-center gap-2.5">
+                          <Avatar name={t.from_name} className="bg-surface text-muted" />
+                          <div className="min-w-0">
+                            <div className="font-medium">{t.from_name}</div>
+                            <div title={t.from_email} className="truncate text-xs text-muted">
+                              {t.from_email}
+                            </div>
                           </div>
                         </div>
-                        <div className="mt-1 text-gray-700">{t.from_name}</div>
-                        <div className="text-gray-500">{t.from_email}</div>
-                        <div className="mt-1 text-gray-500">{formatDate(t.received_at)}</div>
+                        <div className="mt-3 text-xs text-muted">{formatDate(t.received_at)}</div>
 
-                        <label className="mt-2 flex items-center gap-2 text-gray-600">
-                          Estado
+                        <div className="mt-3 flex items-center justify-between gap-1 border-t border-line pt-3">
                           <select
+                            aria-label={`Estado de «${t.subject}»`}
                             value={t.status}
                             onChange={(e) => changeStatus(t.id, e.target.value as TicketStatus)}
-                            className="rounded border border-gray-300 px-1 py-0.5 text-gray-900"
+                            className="field min-w-0 rounded-lg px-1.5 py-1 text-[0.8125rem]"
                           >
                             {STATUSES.map((s) => (
                               <option key={s} value={s}>
@@ -264,7 +262,29 @@ export function Board({ tickets }: { tickets: Card[] }) {
                               </option>
                             ))}
                           </select>
-                        </label>
+                          <div className="flex shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => nudge(t.id, column.status, -1)}
+                              disabled={i === 0}
+                              aria-label={`Subir «${t.subject}»`}
+                              title="Subir"
+                              className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface hover:text-ink disabled:text-edge/40 disabled:hover:bg-transparent"
+                            >
+                              <Chevron up />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => nudge(t.id, column.status, 1)}
+                              disabled={last}
+                              aria-label={`Bajar «${t.subject}»`}
+                              title="Bajar"
+                              className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface hover:text-ink disabled:text-edge/40 disabled:hover:bg-transparent"
+                            >
+                              <Chevron />
+                            </button>
+                          </div>
+                        </div>
                       </li>
                     );
                   })}
@@ -275,5 +295,13 @@ export function Board({ tickets }: { tickets: Card[] }) {
         })}
       </div>
     </>
+  );
+}
+
+function Chevron({ up = false }: { up?: boolean }) {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3">
+      <path d={up ? "M2 8.5 6 4l4 4.5" : "M2 3.5 6 8l4-4.5"} fill="none" stroke="currentColor" strokeWidth="2" />
+    </svg>
   );
 }

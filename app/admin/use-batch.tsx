@@ -115,37 +115,37 @@ export function BatchControls({
   const running = phase !== "idle";
 
   return (
-    <div className="text-sm">
+    <div className="max-w-md text-sm">
       <div className="flex items-center gap-4">
         {running ? (
           <button
             type="button"
             onClick={stop}
             disabled={phase === "stopping"}
-            className="rounded border border-gray-300 px-3 py-1 disabled:opacity-50"
+            className="btn"
           >
             {phase === "stopping" ? "Deteniendo…" : "Detener"}
           </button>
         ) : (
-          <button type="button" onClick={onStart} className="rounded bg-gray-900 px-3 py-1 text-white">
+          <button type="button" onClick={onStart} className="btn">
             {label}
           </button>
         )}
 
         {running && progress.total > 0 && (
           <div className="flex items-center gap-2">
-            <progress value={progress.done} max={progress.total} className="w-48" />
-            <span aria-live="polite">
+            <progress value={progress.done} max={progress.total} aria-label="Progreso" className="h-2 w-32 accent-primary sm:w-48" />
+            <span aria-live="polite" className="tabular-nums">
               {progress.done} de {progress.total}
             </span>
           </div>
         )}
       </div>
 
-      {message && <p className="mt-2 text-gray-600">{message}</p>}
+      {message && <p className="mt-2 text-muted">{message}</p>}
 
       {failures.length > 0 && (
-        <div role="alert" className="mt-2 text-red-700">
+        <div role="alert" className="alert mt-2">
           <p>
             {failures.length} {failures.length === 1 ? "ha quedado" : "han quedado"} sin clasificar.{" "}
             {failureHint}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { categoryLabel } from "@/lib/labels";
+import { UnclassifiedTag } from "../ui/category";
 import { getUnclassifiedAction, retryTicketAction } from "./ticket-actions";
 import { BatchControls, useBatch } from "./use-batch";
 
@@ -22,18 +22,18 @@ export function RetryButton({ ticketId }: { ticketId: string }) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
-        <span className="rounded bg-amber-100 px-2 py-0.5 text-amber-900">{categoryLabel(null)}</span>
+        <UnclassifiedTag />
         <button
           type="button"
           onClick={retry}
           disabled={pending}
-          className="text-gray-900 underline disabled:opacity-50"
+          className="btn-text"
         >
           {pending ? "Reintentando…" : "Reintentar"}
         </button>
       </div>
       {error && (
-        <span role="alert" className="text-red-700">
+        <span role="alert" className="text-danger">
           {error}
         </span>
       )}
@@ -66,14 +66,12 @@ export function RetryAllButton({ count }: { count: number }) {
   if (count === 0 && batch.phase === "idle" && !batch.message && batch.failures.length === 0) return null;
 
   return (
-    <section className="mb-6">
-      <BatchControls
-        batch={batch}
-        label={`Reintentar todos (${count})`}
-        onStart={() => batch.start(getPlan)}
-        failureHint="Puedes volver a reintentarlos más tarde."
-        labelFor={(id) => subjects.get(id) ?? id}
-      />
-    </section>
+    <BatchControls
+      batch={batch}
+      label={`Reintentar todos (${count})`}
+      onStart={() => batch.start(getPlan)}
+      failureHint="Puedes volver a reintentarlos más tarde."
+      labelFor={(id) => subjects.get(id) ?? id}
+    />
   );
 }

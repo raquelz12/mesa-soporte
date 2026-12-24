@@ -1,1 +1,132 @@
 @import "tailwindcss";
+
+/* Cada señal significa una sola cosa:
+     pastel de color = categoría (y nada más)
+     forma           = estado (app/ui/status-icon.tsx)
+     ámbar           = necesita atención: «Sin clasificar» y «Confianza baja»
+     azul intenso    = acción principal y progreso
+     rojo            = error                                                */
+@theme inline {
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme {
+  --color-ink: #16181f;
+  --color-muted: #5b6272;
+  --color-line: #e6e8ef; /* separadores */
+  --color-edge: #858c9c; /* bordes de controles: contraste 3:1 */
+  --color-surface: #f4f5f9;
+
+  --color-primary: #3352e8;
+  --color-primary-dark: #2440c4;
+
+  /* Cada categoría: el tono para el texto y su pastel para el fondo. */
+  --color-reservas: #1f5bb5;
+  --color-reservas-soft: #dcebfd;
+  --color-facturacion: #176a48;
+  --color-facturacion-soft: #d8f0e2;
+  --color-incidencias: #a3275f;
+  --color-incidencias-soft: #fbdfe9;
+  --color-soporte: #5b3fb3;
+  --color-soporte-soft: #e8e0f8;
+
+  --color-attention: #ffd97a;
+  --color-attention-soft: #fff4d6;
+  --color-attention-ink: #5a3a00;
+
+  --color-danger: #b3261e;
+  --color-success: #1b6b3a;
+
+  --shadow-card: 0 1px 2px rgb(22 24 31 / 0.05), 0 1px 1px rgb(22 24 31 / 0.03);
+  --shadow-lift: 0 10px 24px -10px rgb(22 24 31 / 0.22), 0 2px 6px rgb(22 24 31 / 0.06);
+}
+
+@layer base {
+  :root {
+    /* Flecha de los desplegables con forma de etiqueta. */
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2316181f' stroke-width='1.8'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  }
+
+  /* El marco oscuro es el fondo; el contenido va en un panel blanco (ui/shell.tsx). */
+  html {
+    @apply bg-ink;
+  }
+  body {
+    @apply bg-ink font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  /* Foco igual en toda la web. */
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  /* El destino de «Saltar al contenido» recibe el foco, pero no es un control. */
+  main:focus {
+    outline: none;
+  }
+
+  button:not(:disabled),
+  summary,
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-2 text-sm font-semibold whitespace-nowrap text-ink shadow-card transition-colors hover:bg-surface disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold whitespace-nowrap text-white shadow-card transition-colors hover:bg-primary-dark disabled:opacity-60;
+  }
+  .btn-text {
+    @apply rounded text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:opacity-60;
+  }
+  .field {
+    @apply rounded-xl border border-edge bg-white px-3 py-2 text-ink transition-colors hover:border-ink disabled:opacity-60;
+  }
+  .back-link {
+    @apply rounded text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline;
+  }
+  .alert {
+    @apply rounded-xl bg-danger/8 px-4 py-3 text-sm text-danger;
+  }
+  .page {
+    @apply mx-auto w-full max-w-screen-2xl px-4 py-6 sm:px-8 sm:py-8;
+  }
+  .page-title {
+    @apply text-3xl font-bold;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-white;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap;
+  }
+
+  /* Ventana de alta: entra con un desplazamiento corto. */
+  .modal {
+    @apply m-auto w-[min(40rem,calc(100vw-2rem))] rounded-3xl bg-white p-0 text-ink shadow-lift;
+  }
+  .modal::backdrop {
+    background: rgb(22 24 31 / 0.55);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .modal[open] {
+      transition:
+        opacity 180ms ease-out,
+        translate 180ms ease-out;
+      @starting-style {
+        opacity: 0;
+        translate: 0 12px;
+      }
+    }
+  }
+}

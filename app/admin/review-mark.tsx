@@ -27,25 +27,25 @@ export function ReviewMark({
   }
 
   return (
-    <div className="mt-1 flex flex-col gap-1">
+    <div className="mt-2 flex flex-col gap-1">
       <div className="flex items-center gap-2">
         <span
           title={reason ? `Motivo del modelo: ${reason}` : undefined}
-          className="cursor-help rounded bg-orange-100 px-2 py-0.5 text-orange-900"
+          className="pill cursor-help bg-attention-soft text-attention-ink ring-1 ring-attention"
         >
-          Confianza baja · {formatConfidence(confidence)}
+          Confianza baja: {formatConfidence(confidence)}
         </span>
         <button
           type="button"
           onClick={markReviewed}
           disabled={pending}
-          className="text-gray-900 underline disabled:opacity-50"
+          className="btn-text"
         >
           {pending ? "Guardando…" : "Revisado"}
         </button>
       </div>
       {error && (
-        <span role="alert" className="text-red-700">
+        <span role="alert" className="text-danger">
           {error}
         </span>
       )}

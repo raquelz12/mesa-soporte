@@ -3,11 +3,15 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { requireProfile } from "@/lib/auth";
-import { categoryLabel, formatDate, STATUS_LABELS } from "@/lib/labels";
+import { formatDate } from "@/lib/labels";
 import { homeForRole } from "@/lib/roles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { formatConfidence } from "@/lib/tickets/review";
-import { UserBar } from "../../user-bar";
+import { formatConfidence, LOW_CONFIDENCE } from "@/lib/tickets/review";
+import { Avatar } from "../../ui/avatar";
+import { CategoryTag } from "../../ui/category";
+import { ProgressBar } from "../../ui/progress-bar";
+import { AppShell } from "../../ui/shell";
+import { StatusLabel } from "../../ui/status-icon";
 import { TicketHistory } from "./history";
 
 // Detalle del ticket, solo lectura: el correo completo, la clasificación y el historial.
@@ -33,80 +37,110 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[id]">)
   if (!error && !ticket) notFound();
 
   return (
-    <>
-      <UserBar profile={profile} />
-      <main className="max-w-3xl px-6 py-8">
-        <Link href={homeForRole(profile.role)} className="text-sm text-gray-600 hover:underline">
+    <AppShell role={profile.role} name={profile.full_name}>
+      <main id="contenido" tabIndex={-1} className="page max-w-7xl">
+        <Link href={homeForRole(profile.role)} className="back-link">
           ← {profile.role === "admin" ? "Volver a la lista" : "Volver al tablero"}
         </Link>
 
         {!ticket ? (
-          <p role="alert" className="mt-4 text-red-700">
+          <p role="alert" className="alert mt-4">
             No se pudo cargar el ticket: {error?.message}
           </p>
         ) : (
           <>
-            <h1 className="mt-4 mb-6 text-2xl font-semibold wrap-anywhere">{ticket.subject}</h1>
+            <div className="mt-5 mb-6 flex flex-col items-start gap-3">
+              <CategoryTag id={ticket.category_id} />
+              <h1 className="page-title wrap-anywhere">{ticket.subject}</h1>
+            </div>
 
-            <section aria-labelledby="correo" className="mb-8">
-              <h2 id="correo" className="mb-3 text-lg font-semibold">
-                Correo
-              </h2>
-              <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-                <Field label="Remitente">
-                  {ticket.from_name} <span className="text-gray-500">({ticket.from_email})</span>
-                </Field>
-                <Field label="Recibido">{formatDate(ticket.received_at)}</Field>
-                <Field label="Origen">
-                  {ticket.source === "email" ? "Correo importado" : "Alta manual"}
-                </Field>
-              </dl>
-              {/* Texto de fuera: React lo escapa, nunca se pinta como HTML.
-                  pre-wrap conserva los saltos de línea. */}
-              <div className="rounded border border-gray-200 p-4 whitespace-pre-wrap wrap-anywhere">
-                {ticket.body}
-              </div>
-            </section>
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+              <section aria-labelledby="correo" className="card">
+                <h2 id="correo" className="sr-only">
+                  Correo
+                </h2>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-line p-5 text-sm sm:px-7">
+                  <Avatar name={ticket.from_name} className="bg-surface text-muted" />
+                  <div className="min-w-0 grow">
+                    <div className="font-semibold">{ticket.from_name}</div>
+                    <div className="wrap-anywhere text-muted">{ticket.from_email}</div>
+                  </div>
+                  <div className="text-muted sm:text-right">
+                    <div>{formatDate(ticket.received_at)}</div>
+                    <div>{ticket.source === "email" ? "Correo importado" : "Alta manual"}</div>
+                  </div>
+                </div>
+                {/* Texto de fuera: React lo escapa, nunca se pinta como HTML.
+                    pre-wrap conserva los saltos de línea. */}
+                <div className="max-w-[75ch] p-5 leading-relaxed whitespace-pre-wrap wrap-anywhere sm:p-7">
+                  {ticket.body}
+                </div>
+              </section>
 
-            <section aria-labelledby="clasificacion">
-              <h2 id="clasificacion" className="mb-3 text-lg font-semibold">
-                Clasificación
-              </h2>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-                <Field label="Categoría">{categoryLabel(ticket.category_id)}</Field>
-                {/* Un «Sin clasificar» no tiene aún estado, responsable ni propuesta. */}
-                {ticket.category_id !== null && (
-                  <>
-                    {ticket.ai_category_id !== null &&
-                      ticket.ai_category_id !== ticket.category_id && (
-                        <Field label="Propuesta del modelo">
-                          {categoryLabel(ticket.ai_category_id)}
-                        </Field>
+              <div className="flex flex-col gap-5">
+                <section aria-labelledby="clasificacion" className="card p-5">
+                  <h2 id="clasificacion" className="mb-4 text-lg font-bold">
+                    Clasificación
+                  </h2>
+                  {/* Un «Sin clasificar» no tiene aún estado, responsable ni propuesta. */}
+                  {ticket.category_id === null ? (
+                    <p className="text-sm text-muted">
+                      El modelo no ha podido clasificarlo. El administrador puede reintentarlo desde la lista.
+                    </p>
+                  ) : (
+                    <>
+                      {ticket.ai_confidence !== null && (
+                        <div className="mb-4">
+                          <p className="mb-2 flex items-baseline justify-between text-sm text-muted">
+                            Confianza del modelo
+                            <span className="text-2xl font-bold tracking-tight text-ink">
+                              {formatConfidence(ticket.ai_confidence)}
+                            </span>
+                          </p>
+                          <ProgressBar
+                            value={ticket.ai_confidence}
+                            max={1}
+                            fill={ticket.ai_confidence < LOW_CONFIDENCE ? "bg-attention" : "bg-primary"}
+                          />
+                          {/* Con texto, además del color de la barra. */}
+                          {ticket.ai_confidence < LOW_CONFIDENCE && (
+                            <span className="pill mt-3 bg-attention-soft text-attention-ink ring-1 ring-attention">
+                              Confianza baja
+                            </span>
+                          )}
+                        </div>
                       )}
-                    <Field label="Estado">{STATUS_LABELS[ticket.status]}</Field>
-                    <Field label="Responsable">{ticket.assignee?.full_name ?? "—"}</Field>
-                    <Field label="Confianza del modelo">
-                      {ticket.ai_confidence !== null ? formatConfidence(ticket.ai_confidence) : "—"}
-                    </Field>
-                    <Field label="Motivo del modelo">{ticket.ai_reason ?? "—"}</Field>
-                  </>
-                )}
-              </dl>
-            </section>
+                      <dl className="flex flex-col gap-4 text-sm">
+                        <Field label="Motivo del modelo">{ticket.ai_reason ?? "—"}</Field>
+                        {ticket.ai_category_id !== null && ticket.ai_category_id !== ticket.category_id && (
+                          <Field label="Propuesta del modelo">
+                            <CategoryTag id={ticket.ai_category_id} />
+                          </Field>
+                        )}
+                        <Field label="Estado">
+                          <StatusLabel status={ticket.status} />
+                        </Field>
+                        <Field label="Responsable">{ticket.assignee?.full_name ?? "—"}</Field>
+                      </dl>
+                    </>
+                  )}
+                </section>
 
-            <TicketHistory ticketId={id.data} />
+                <TicketHistory ticketId={id.data} />
+              </div>
+            </div>
           </>
         )}
       </main>
-    </>
+    </AppShell>
   );
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <>
-      <dt className="text-gray-600">{label}</dt>
-      <dd className="wrap-anywhere">{children}</dd>
-    </>
+    <div>
+      <dt className="mb-1 text-muted">{label}</dt>
+      <dd className="font-medium wrap-anywhere">{children}</dd>
+    </div>
   );
 }
