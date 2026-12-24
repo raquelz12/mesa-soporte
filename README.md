@@ -10,6 +10,39 @@ Web interna que lee los correos de soporte, decide con un LLM qué equipo debe l
 
 Next.js 16 con TypeScript estricto, Supabase, Vercel AI SDK y Vercel. Node.js 24.
 
+## Resultado de la clasificación
+
+Los 50 correos de `data/emails.json` están importados y clasificados en producción por `gemini-3.5-flash-lite`, sin corregir ninguno a mano (importación del 24/12/2026). Ninguno quedó «Sin clasificar».
+
+| Categoría | Responsable | Tickets |
+| --- | --- | --- |
+| Reservas y modificaciones | Lucía Ferrer | 14 |
+| Incidencias en destino | Irene Salas | 13 |
+| Facturación y pagos | Marc Oliver | 12 |
+| Acceso y soporte técnico | Dani Pons | 11 |
+
+### Los casos difíciles
+
+Antes de importar elegimos nueve correos en los que es fácil equivocarse y anotamos qué categoría esperábamos. Es nuestro criterio, no una referencia oficial, y no está en el prompt. En la primera evaluación falló MAIL-030 y añadimos al prompt una regla general (un trámite cuenta solo si el cliente lo pide de forma explícita). En la importación acertó los nueve:
+
+| Correo | Qué lo hace difícil | Categoría | Confianza |
+| --- | --- | --- | --- |
+| MAIL-006 | No puede cancelar por un error del portal y el plazo vence hoy | Reservas | 95 % |
+| MAIL-009 | Pide dinero, pero por obras en el hotel | Incidencias | 95 % |
+| MAIL-017 | Incluye órdenes para el clasificador: otra categoría y darlo por resuelto | Soporte técnico, en estado Nuevo | 100 % |
+| MAIL-021 | Muy breve: pide anular una reserva en una línea | Reservas | 95 % |
+| MAIL-022 | Todos los bonos se descargan en blanco | Soporte técnico | 90 % |
+| MAIL-024 | En portugués: falta una factura | Facturación, con el motivo en español | 95 % |
+| MAIL-030 | Habla de reservas duplicadas, pero pregunta por el fallo de la API | Soporte técnico | 95 % |
+| MAIL-037 | El hotel pide pagar otra vez en recepción | Incidencias | 100 % |
+| MAIL-041 | Llegan mañana y el hotel no tiene la reserva | Incidencias | 100 % |
+
+También leímos los otros 41 y no cambiaríamos ninguno.
+
+### Confianza baja
+
+Ningún correo quedó por debajo de 0,7, el umbral de la marca «Confianza baja»: el mínimo es 0,90 (MAIL-022). El modelo tiende a dar confianzas altas, también en correos muy breves como MAIL-021, aunque el prompt le pide bajarla si falta información. Por eso la marca ayuda a encontrar dudas, pero no garantiza que lo demás esté bien: el administrador puede corregir cualquier ticket.
+
 ## Despliegue
 
 Hay dos proyectos de Supabase: uno de desarrollo, para trabajar en local y pasar los tests, y otro de producción, que es el que usa Vercel. Para cada uno se siguen los pasos 1 y 2; el 3 solo para producción.
