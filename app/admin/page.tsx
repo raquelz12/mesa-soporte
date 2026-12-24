@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { filterConditions, hasFilters, parseFilters } from "@/lib/tickets/filters";
@@ -42,7 +43,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
     <>
       <UserBar profile={profile} />
       <main className="px-6 py-8">
-        <h1 className="mb-6 text-2xl font-semibold">Tickets</h1>
+        <div className="mb-6 flex items-baseline gap-6">
+          <h1 className="text-2xl font-semibold">Tickets</h1>
+          <Link href="/admin/aciertos" className="text-sm underline">
+            Aciertos del modelo
+          </Link>
+        </div>
         <ImportButton />
         <NewTicketForm />
         {summary && <TicketSummary summary={summary} />}
