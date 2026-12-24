@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { filterConditions, hasFilters, parseFilters } from "@/lib/tickets/filters";
 import { summarize } from "@/lib/tickets/summary";
+import { LiveRefresh } from "../live-refresh";
 import { UserBar } from "../user-bar";
 import { TicketFilters } from "./filters";
 import { ImportButton } from "./import-button";
@@ -42,6 +43,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   return (
     <>
       <UserBar profile={profile} />
+      <LiveRefresh channel="tickets:admin" />
       <main className="px-6 py-8">
         <div className="mb-6 flex items-baseline gap-6">
           <h1 className="text-2xl font-semibold">Tickets</h1>

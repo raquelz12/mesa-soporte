@@ -59,7 +59,12 @@ export function TicketTable({ tickets }: { tickets: TicketRow[] }) {
                   ) : (
                     <>
                       {/* La clave foránea a categories garantiza que es una de las cuatro. */}
-                      <CategorySelect ticketId={t.id} current={t.category_id as CategoryId} />
+                      {/* key: si la corrige otra pestaña, el desplegable empieza de nuevo con la actual. */}
+                      <CategorySelect
+                        key={t.category_id}
+                        ticketId={t.id}
+                        current={t.category_id as CategoryId}
+                      />
                       {needsReview(t) && (
                         <ReviewMark ticketId={t.id} confidence={t.ai_confidence!} reason={t.ai_reason} />
                       )}

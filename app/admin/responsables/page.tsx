@@ -56,6 +56,7 @@ export default async function OwnersPage() {
                     <td className="py-2 pr-6 text-right tabular-nums">{openTickets}</td>
                     <td className="py-2">
                       <OwnerSelect
+                        key={c.owner_id}
                         categoryId={c.id}
                         categoryName={c.name}
                         current={c.owner_id}

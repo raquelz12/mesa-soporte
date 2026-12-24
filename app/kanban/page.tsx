@@ -1,5 +1,6 @@
 import { requireOwner } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { LiveRefresh } from "../live-refresh";
 import { UserBar } from "../user-bar";
 import { Board } from "./board";
 
@@ -23,6 +24,7 @@ export default async function KanbanPage() {
   return (
     <>
       <UserBar profile={profile} />
+      <LiveRefresh channel={`tickets:${profile.id}`} />
       <main className="px-6 py-8">
         <h1 className="text-2xl font-semibold">Hola, {profile.full_name}</h1>
         {categoryNames && <p className="mb-6 text-gray-600">Tus tickets de {categoryNames}</p>}
