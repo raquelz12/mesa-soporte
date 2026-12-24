@@ -48,6 +48,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
           <Link href="/admin/aciertos" className="text-sm underline">
             Aciertos del modelo
           </Link>
+          <Link href="/admin/responsables" className="text-sm underline">
+            Responsables
+          </Link>
         </div>
         <ImportButton />
         <NewTicketForm />
