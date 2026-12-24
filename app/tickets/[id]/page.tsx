@@ -8,8 +8,9 @@ import { homeForRole } from "@/lib/roles";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatConfidence } from "@/lib/tickets/review";
 import { UserBar } from "../../user-bar";
+import { TicketHistory } from "./history";
 
-// Detalle del ticket, solo lectura: el correo completo y la clasificación.
+// Detalle del ticket, solo lectura: el correo completo, la clasificación y el historial.
 export default async function TicketPage({ params }: PageProps<"/tickets/[id]">) {
   const profile = await requireProfile();
 
@@ -92,6 +93,8 @@ export default async function TicketPage({ params }: PageProps<"/tickets/[id]">)
                 )}
               </dl>
             </section>
+
+            <TicketHistory ticketId={id.data} />
           </>
         )}
       </main>
